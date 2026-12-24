@@ -59,7 +59,7 @@ private fun HomeScreen(
         Test.entries.forEach { t ->
             OutlinedButton({ onOpen(t) }, Modifier.fillMaxWidth()) {
                 Text(
-                    if (t == Test.INFO) t.title
+                    if (t == Test.INFO || t == Test.IMEI) t.title
                     else "${t.title} · ${results[t]?.name?.replace('_', ' ') ?: "NO PROBADO"}"
                 )
             }

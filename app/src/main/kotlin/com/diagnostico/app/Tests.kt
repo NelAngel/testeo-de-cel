@@ -30,9 +30,13 @@ enum class Test(val title: String) {
     TACTIL("Táctil y multitáctil"),
     VIBRADOR("Vibrador"),
     LINTERNA("Linterna"),
+    AUDIO("Altavoces y auricular"),
+    MICROFONO("Micrófono"),
+    CAMARAS("Cámaras"),
     BATERIA("Batería y carga"),
     SENSORES("Sensores"),
     INFO("Información completa"),
+    IMEI("IMEI y OSIPTEL"),
 }
 
 private fun gray(percent: Int) = Color(percent / 100f, percent / 100f, percent / 100f)
@@ -64,10 +68,13 @@ fun TestScreen(test: Test, onDone: (DiagnosticStatus?) -> Unit) {
                 "¿Viste sombras, manchas o imágenes fantasma? Una retención temporal puede desaparecer; " +
                     "si persiste, márcalo para revisión."
             )
+            if (test == Test.AUDIO) AudioPanel()
+            if (test == Test.MICROFONO) MicPanel()
+            if (test == Test.CAMARAS) CameraPanel()
             if (test == Test.BATERIA) BatteryPanel()
             if (test == Test.SENSORES) SensorPanel()
-            if (test == Test.INFO) {
-                InfoPanel()
+            if (test == Test.INFO || test == Test.IMEI) {
+                if (test == Test.INFO) InfoPanel() else ImeiPanel()
                 TextButton({ onDone(null) }) { Text("Volver") }
                 return@Column
             }

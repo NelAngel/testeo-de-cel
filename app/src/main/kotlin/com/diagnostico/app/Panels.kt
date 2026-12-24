@@ -10,7 +10,9 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import com.diagnostico.domain.batteryVerdict
 import com.diagnostico.hardware.batteryInfo
+import com.diagnostico.hardware.batteryWear
 import com.diagnostico.hardware.systemInfo
 import kotlinx.coroutines.delay
 
@@ -36,6 +38,14 @@ fun BatteryPanel() {
     var rows by remember { mutableStateOf(batteryInfo(context)) }
     LaunchedEffect(Unit) {
         while (true) { delay(1000); rows = batteryInfo(context) }
+    }
+    val wear = remember(rows) { batteryWear(context) }
+    val verdict = batteryVerdict(wear.cycles, wear.badHealth, wear.celsius)
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp)) {
+            Text(verdict.level.name.replace('_', ' '), style = MaterialTheme.typography.headlineSmall)
+            Text(verdict.message)
+        }
     }
     Text("Conecta y desconecta el cargador para comprobar la respuesta.")
     Rows(rows)

@@ -105,3 +105,20 @@ fun batteryInfo(context: Context): List<Pair<String, String>> {
         "Ciclos" to if (cycles > 0) cycles.toString() else NA,
     )
 }
+
+data class BatteryWear(val cycles: Int?, val badHealth: Boolean, val celsius: Double?)
+
+fun batteryWear(context: Context): BatteryWear {
+    val i = context.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
+    val cycles = if (Build.VERSION.SDK_INT >= 34) i?.getIntExtra(BatteryManager.EXTRA_CYCLE_COUNT, -1) else null
+    val health = i?.getIntExtra(BatteryManager.EXTRA_HEALTH, -1)
+    val temp = i?.getIntExtra(BatteryManager.EXTRA_TEMPERATURE, -1)
+    return BatteryWear(
+        cycles = cycles?.takeIf { it > 0 },
+        badHealth = health == BatteryManager.BATTERY_HEALTH_DEAD ||
+            health == BatteryManager.BATTERY_HEALTH_OVERHEAT ||
+            health == BatteryManager.BATTERY_HEALTH_OVER_VOLTAGE ||
+            health == BatteryManager.BATTERY_HEALTH_UNSPECIFIED_FAILURE,
+        celsius = temp?.takeIf { it > 0 }?.div(10.0),
+    )
+}
