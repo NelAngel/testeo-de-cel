@@ -1,4 +1,4 @@
-# Diagnóstico HW — v0.2
+# Diagnóstico HW — v0.3 (añade información completa, batería y sensores)
 
 Incluye pruebas de colores, AMOLED, táctil, vibrador y linterna (resultados solo de la sesión).
 

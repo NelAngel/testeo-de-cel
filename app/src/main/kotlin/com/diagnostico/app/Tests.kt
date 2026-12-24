@@ -6,6 +6,8 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
@@ -28,6 +30,9 @@ enum class Test(val title: String) {
     TACTIL("Táctil y multitáctil"),
     VIBRADOR("Vibrador"),
     LINTERNA("Linterna"),
+    BATERIA("Batería y carga"),
+    SENSORES("Sensores"),
+    INFO("Información completa"),
 }
 
 private fun gray(percent: Int) = Color(percent / 100f, percent / 100f, percent / 100f)
@@ -42,14 +47,14 @@ private val ghostPatterns = listOf(
 
 @Composable
 fun TestScreen(test: Test, onDone: (DiagnosticStatus?) -> Unit) {
-    var observing by remember { mutableStateOf(test != Test.VIBRADOR && test != Test.LINTERNA) }
+    var observing by remember { mutableStateOf(test == Test.COLORES || test == Test.AMOLED || test == Test.TACTIL) }
     var detail by remember { mutableStateOf("") }
     BackHandler { if (observing) observing = false else onDone(null) }
     when {
         observing && test == Test.TACTIL -> TouchTest { detail = it; observing = false }
         observing -> Patterns(if (test == Test.AMOLED) ghostPatterns else colorPatterns) { observing = false }
         else -> Column(
-            Modifier.safeDrawingPadding().padding(16.dp),
+            Modifier.safeDrawingPadding().verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Text(test.title, style = MaterialTheme.typography.headlineSmall)
@@ -59,6 +64,13 @@ fun TestScreen(test: Test, onDone: (DiagnosticStatus?) -> Unit) {
                 "¿Viste sombras, manchas o imágenes fantasma? Una retención temporal puede desaparecer; " +
                     "si persiste, márcalo para revisión."
             )
+            if (test == Test.BATERIA) BatteryPanel()
+            if (test == Test.SENSORES) SensorPanel()
+            if (test == Test.INFO) {
+                InfoPanel()
+                TextButton({ onDone(null) }) { Text("Volver") }
+                return@Column
+            }
             Text("Tu observación:")
             listOf(
                 "Correcto" to DiagnosticStatus.CORRECTO,

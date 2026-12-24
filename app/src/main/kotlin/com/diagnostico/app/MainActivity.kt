@@ -58,7 +58,10 @@ private fun HomeScreen(
         Text("Puntuación: ${score(results.values.toList())?.let { "$it / 100" } ?: "sin datos"}")
         Test.entries.forEach { t ->
             OutlinedButton({ onOpen(t) }, Modifier.fillMaxWidth()) {
-                Text("${t.title} · ${results[t]?.name?.replace('_', ' ') ?: "NO PROBADO"}")
+                Text(
+                    if (t == Test.INFO) t.title
+                    else "${t.title} · ${results[t]?.name?.replace('_', ' ') ?: "NO PROBADO"}"
+                )
             }
         }
         listOf(
