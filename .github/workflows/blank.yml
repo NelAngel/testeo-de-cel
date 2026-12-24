@@ -5,12 +5,27 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
+      - name: Localizar proyecto
+        id: proj
+        run: |
+          if [ -z "$(find . -name settings.gradle.kts -print -quit)" ]; then
+            zip=$(ls *.zip 2>/dev/null | sort -V | tail -1)
+            if [ -n "$zip" ]; then unzip -q -o "$zip"; fi
+          fi
+          f=$(find . -name settings.gradle.kts -print -quit)
+          if [ -z "$f" ]; then
+            echo "No se encontró el proyecto. Archivos del repositorio:"
+            ls -R
+            exit 1
+          fi
+          echo "dir=$(dirname "$f")" >> "$GITHUB_OUTPUT"
       - uses: actions/setup-java@v5
         with: { distribution: temurin, java-version: '17' }
       - uses: gradle/actions/setup-gradle@v5
         with: { gradle-version: '8.10.2' }
       - run: gradle :domain:test :app:assembleDebug --stacktrace
+        working-directory: ${{ steps.proj.outputs.dir }}
       - uses: actions/upload-artifact@v6
         with:
           name: DiagnosticoHW-debug
-          path: app/build/outputs/apk/debug/app-debug.apk
+          path: ${{ steps.proj.outputs.dir }}/app/build/outputs/apk/debug/app-debug.apk
