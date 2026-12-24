@@ -1,38 +1,49 @@
-# Diagnóstico HW — v0.3 (añade información completa, batería y sensores)
+# FereFit Libre
 
-Incluye pruebas de colores, AMOLED, táctil, vibrador y linterna (resultados solo de la sesión).
+Aplicación Android nueva, sin anuncios, compatible con el reloj/pulsera de la app
+original "Fere fit" (`com.czw.freefit`, V 5.6.76). El proyecto se implementa
+desde cero (clean-room) a partir del comportamiento observado; no reutiliza
+código, recursos gráficos, claves ni marca de la app original.
 
-## Compilar en GitHub
-1. Crea un repositorio y sube el **contenido** de esta carpeta (incluida `.github`).
-2. Abre *Actions* → *Compilar APK*.
-3. Al terminar en verde, descarga el artefacto `DiagnosticoHW-debug` e instala el APK.
+## Estado
 
-En local: abre la carpeta en Android Studio (JDK 17, Gradle 8.10.2). No incluye Gradle Wrapper.
+Fase 1: interfaz principal completa y explorador BLE.
 
-## Arquitectura (MVVM por capas)
-| Módulo | Función | Estado |
-|---|---|---|
-| `app` | Presentation: Compose y ViewModels | Fase 1 |
-| `core` | Tipos comunes (estados) | Fase 1 |
-| `domain` | Modelos, contratos, puntuación | Fase 1 |
-| `hardware` | Implementaciones sobre APIs Android | Fase 1 |
-| `data` | Room e historial | Fase 9 |
-| `diagnostics` | Lógica de las pruebas | Fase 3 |
-| `reports` | PDF | Fase 9 |
+- Navegación inferior: Inicio, Salud, Deporte, Reloj y Ajustes.
+- Inicio con progreso diario de pasos, métricas, pasos semanales y últimos entrenamientos.
+- Salud con tarjetas de pulso, oxígeno, presión, temperatura, glucosa, peso y sueño, más gráficas.
+- Deporte con temporizador de entrenamiento e historial.
+- Reloj: escaneo BLE, conexión GATT, servicios/características, ajustes del reloj, esferas y alarmas.
+- Perfil editable con persistencia local.
+- Módulo de protocolo `FreeFitCodec` con los marcos observados y tests unitarios.
+- Sin SDK de anuncios ni permisos de red en esta fase.
 
-Dependencias: `app → hardware → domain → core`. Carpetas: `<módulo>/src/main/kotlin/com/diagnostico/<módulo>/`.
+## Requisitos
 
-Librerías actuales: Compose Material 3, Activity, Lifecycle, JUnit. Después: CameraX (F4), Room (F9).
+- JDK 17
+- Android SDK con plataforma 35 (Android Studio lo instala)
+- Dispositivo Android con Bluetooth para probar
 
-Android mínimo: 8.0 (API 26). `targetSdk` 35; habrá que subirlo antes de publicar en Google Play.
+## Compilar
 
-## Limitaciones principales
-- IMEI y número de serie restringidos desde Android 10 para apps normales: comprobación manual (`*#06#`).
-- El botón de encendido no se puede interceptar de forma general.
-- Los defectos de pantalla requieren inspección visual del usuario.
-- Capacidad real de batería, corriente, micrófonos y lentes secundarias dependen del fabricante.
-- Wi-Fi y Bluetooth exigen permisos que varían según la versión.
+```sh
+./gradlew testDebugUnitTest assembleDebug
+```
 
-## Plan
-1 Base · 2 Información · 3 Pantalla y táctil · 4 Audio, cámara, vibrador, linterna · 5 Batería ·
-6 Conectividad y GPS · 7 Sensores y botones · 8 IMEI · 9 Historial y PDF · 10 Pruebas
+El APK de depuración queda en `app/build/outputs/apk/debug/app-debug.apk`.
+
+## Próximos pasos
+
+1. Identificar el modelo exacto del reloj/pulsera y su familia de protocolo
+   (FreeFit propio, ZK, JieLi/JL o SPP clásico).
+2. Capturar los UUIDs GATT y el intercambio real de comandos con el dispositivo.
+3. Implementar emparejamiento, reconexión y servicio en primer plano.
+4. Sincronizar hora, batería, pasos, frecuencia cardiaca, oxígeno y sueño.
+5. Añadir notificaciones, alarmas, esferas y el resto de funciones por fases.
+
+Detalles técnicos observados en `docs/protocolo-bluetooth.md`.
+
+## GitHub
+
+El repositorio incluye un flujo de trabajo en `.github/workflows/android.yml`
+que ejecuta tests y compila el APK de depuración en cada push.
