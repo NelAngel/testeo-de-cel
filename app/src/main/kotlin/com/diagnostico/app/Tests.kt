@@ -33,8 +33,16 @@ enum class Test(val title: String) {
     AUDIO("Altavoces y auricular"),
     MICROFONO("Micrófono"),
     CAMARAS("Cámaras"),
+    HUELLA("Lector de huella"),
     BATERIA("Batería y carga"),
     SENSORES("Sensores"),
+    WIFI("📶 Wi-Fi"),
+    BLUETOOTH("🔷 Bluetooth"),
+    GPS("📍 GPS"),
+    NFC("💳 NFC"),
+    RED("📡 SIM y red móvil"),
+    USB("🔌 Puerto USB"),
+    BOTONES("🔘 Botones"),
     INFO("Información completa"),
     IMEI("IMEI y OSIPTEL"),
 }
@@ -71,6 +79,14 @@ fun TestScreen(test: Test, onDone: (DiagnosticStatus?) -> Unit) {
             if (test == Test.AUDIO) AudioPanel()
             if (test == Test.MICROFONO) MicPanel()
             if (test == Test.CAMARAS) CameraPanel()
+            if (test == Test.HUELLA) FingerprintPanel()
+            if (test == Test.WIFI) WifiPanel()
+            if (test == Test.BLUETOOTH) BluetoothPanel()
+            if (test == Test.GPS) GpsPanel()
+            if (test == Test.NFC) NfcPanel()
+            if (test == Test.RED) NetworkPanel()
+            if (test == Test.USB) UsbPanel()
+            if (test == Test.BOTONES) ButtonsPanel()
             if (test == Test.BATERIA) BatteryPanel()
             if (test == Test.SENSORES) SensorPanel()
             if (test == Test.INFO || test == Test.IMEI) {

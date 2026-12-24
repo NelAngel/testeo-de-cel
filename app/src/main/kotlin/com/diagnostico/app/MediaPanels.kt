@@ -3,6 +3,12 @@ package com.diagnostico.app
 import android.Manifest
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
+import android.content.Context
+import android.hardware.camera2.CameraCharacteristics
+import android.hardware.camera2.CameraManager
+import android.os.Build
+import androidx.camera.camera2.interop.Camera2CameraInfo
+import androidx.camera.camera2.interop.Camera2Interop
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.camera.core.*
@@ -107,8 +113,10 @@ fun CameraPanel() = WithPermission(Manifest.permission.CAMERA) {
     var photo by remember { mutableStateOf<Pair<Bitmap, Int>?>(null) }
     var torch by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf("") }
+    var lens by remember { mutableStateOf<String?>(null) }
+    var lenses by remember { mutableStateOf(emptyList<Pair<String, String>>()) }
 
-    DisposableEffect(index) {
+    DisposableEffect(index, lens) {
         val future = ProcessCameraProvider.getInstance(context)
         var active = true
         future.addListener({
@@ -118,8 +126,16 @@ fun CameraPanel() = WithPermission(Manifest.permission.CAMERA) {
                 val info = cameras[index]
                 val selector = CameraSelector.Builder()
                     .addCameraFilter { list -> list.filter { it == info } }.build()
-                val preview = Preview.Builder().build().also { it.setSurfaceProvider(view.surfaceProvider) }
-                val shot = ImageCapture.Builder().build()
+                lenses = physicalLenses(context, Camera2CameraInfo.from(info).cameraId)
+                val previewBuilder = Preview.Builder()
+                val shotBuilder = ImageCapture.Builder()
+                val physical = lens
+                if (physical != null && Build.VERSION.SDK_INT >= 28) {
+                    Camera2Interop.Extender(previewBuilder).setPhysicalCameraId(physical)
+                    Camera2Interop.Extender(shotBuilder).setPhysicalCameraId(physical)
+                }
+                val preview = previewBuilder.build().also { it.setSurfaceProvider(view.surfaceProvider) }
+                val shot = shotBuilder.build()
                 provider.unbindAll()
                 camera = provider.bindToLifecycle(owner, selector, preview, shot)
                 capture = shot
@@ -134,8 +150,23 @@ fun CameraPanel() = WithPermission(Manifest.permission.CAMERA) {
 
     cameras.forEachIndexed { i, info ->
         val side = if (info.lensFacing == CameraSelector.LENS_FACING_FRONT) "frontal" else "trasera"
-        OutlinedButton({ index = i; photo = null; torch = false }, Modifier.fillMaxWidth()) {
+        OutlinedButton({ index = i; lens = null; photo = null; torch = false }, Modifier.fillMaxWidth()) {
             Text("Cámara ${i + 1} ($side)" + if (i == index) " ✓" else "")
+        }
+    }
+    lenses.forEach { (id, label) ->
+        OutlinedButton({ lens = id; photo = null; torch = false }, Modifier.fillMaxWidth()) {
+            Text(label + if (id == lens) " ✓" else "")
+        }
+    }
+    camera?.cameraInfo?.zoomState?.value?.let { zoom ->
+        Text("Zoom (menos de 1× suele usar la gran angular):")
+        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            listOf(zoom.minZoomRatio, 1f, 2f, zoom.maxZoomRatio).distinct()
+                .filter { it in zoom.minZoomRatio..zoom.maxZoomRatio }
+                .forEach { z ->
+                    OutlinedButton({ camera?.cameraControl?.setZoomRatio(z) }) { Text("%.1f×".format(z)) }
+                }
         }
     }
     AndroidView({ view }, Modifier.fillMaxWidth().height(320.dp))
@@ -157,5 +188,16 @@ fun CameraPanel() = WithPermission(Manifest.permission.CAMERA) {
     }) { Text(if (torch) "Apagar flash" else "Encender flash") }
     photo?.let { (bitmap, degrees) ->
         Image(bitmap.asImageBitmap(), "Foto de prueba", Modifier.fillMaxWidth().height(320.dp).rotate(degrees.toFloat()))
+    }
+}
+
+/** Lentes físicos que Android expone dentro de una cámara lógica (API 28+). */
+private fun physicalLenses(context: Context, id: String): List<Pair<String, String>> {
+    if (Build.VERSION.SDK_INT < 28) return emptyList()
+    val manager = context.getSystemService(CameraManager::class.java)
+    return manager.getCameraCharacteristics(id).physicalCameraIds.map { physical ->
+        val focal = manager.getCameraCharacteristics(physical)
+            .get(CameraCharacteristics.LENS_INFO_AVAILABLE_FOCAL_LENGTHS)?.firstOrNull()
+        physical to "Lente $physical · focal ${focal ?: "?"} mm"
     }
 }
